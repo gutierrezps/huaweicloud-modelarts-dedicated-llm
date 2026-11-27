@@ -24,13 +24,38 @@ Follow the steps below inside `tf` folder:
 3. Run `terraform plan` to check what will be done;
 4. Run `terraform apply` to provision the infrastructure.
 
+## Upload container image to SWR
+
+The ascend/vllm-ascend container image will be used to serve the LLM model in
+the dedicated resource pool.
+
+Log in to `ecs-model-downloader` and run the following commands to make a copy
+of it in a SWR repository of your own account (replace `SWR_ORG_NAME` with the
+name of your SWR organization):
+
+```sh
+apt install -y docker.io
+
+# Content size is ~6.4GB (download size, compressed)
+# Disk usage is ~24GB (uncompressed image)
+docker pull --platform linux/arm64 quay.io/ascend/vllm-ascend:DeepSeekV4-flash-0731
+
+docker tag quay.io/ascend/vllm-ascend:DeepSeekV4-flash-0731 \
+  swr.sa-brazil-1.myhuaweicloud.com/SWR_ORG_NAME/vllm-ascend:DeepSeekV4-flash-0731
+
+# Run the temporary login command obtained through Terraform
+$(terraform output -raw swr_login_command)
+
+docker push swr.sa-brazil-1.myhuaweicloud.com/SWR_ORG_NAME/vllm-ascend:DeepSeekV4-flash-0731
+```
+
 ## Download model to ECS
 
 Take DeepSeek-V4-Flash as example. Log in to `ecs-model-downloader` and run
 the following commands (Ubuntu 24.04 used as reference):
 
 ```sh
-apt install python3.12-venv
+apt install -y python3.12-venv
 
 mkdir ~/models
 
@@ -42,7 +67,8 @@ source .venv/bin/activate
 
 pip install modelscope
 
-# download the model to the local dir. It should take around 4 hours
+# Download the model to the local dir. It should take around 1-2 hours
+# when using an EIP with 1,000 Mbit/s in LA-Sao Paulo1 region
 modelscope download \
    --model eric8810/DeepSeek-V4-Flash-0731-w4a8 \
    --local-dir DeepSeek-V4-Flash-0731-w4a8
@@ -62,7 +88,7 @@ tar -xzvf obsutil_linux_amd64.tar.gz
 
 mv obsutil_linux_amd64_x.x.x/obsutil /usr/local/bin
 
-# create the obsutil configuration file
+# Create the obsutil configuration file
 obsutil config -interactive
 # leave ak and sk empty
 # endpoint: obs.sa-brazil-1.myhuaweicloud.com (if using LA-Sao Paulo1 region)
@@ -80,10 +106,10 @@ vi ~/.obsutilconfig
 # autoChooseSecurityProvider=true
 # -------
 
-# confirm you can list the buckets of your account
+# Confirm you can list the buckets of your account
 obsutil ls -s
 
-# upload the model files to the OBS bucket. It should take around 25-30 mins.
+# Upload the model files to the OBS bucket. It should take around 25-30 mins.
 obsutil cp -r -f DeepSeek-V4-Flash-0731-w4a8 obs://OBS_BUCKET_NAME/
 ```
 

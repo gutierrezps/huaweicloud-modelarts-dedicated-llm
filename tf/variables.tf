@@ -29,3 +29,8 @@ variable "obs_bucket_name" {
   type        = string
   description = "OBS bucket name where model weights will be stored"
 }
+
+variable "swr_org_name" {
+  type        = string
+  description = "Name of the SWR Organization to be created in order to store the vLLM container image. Must be globally unique."
+}
