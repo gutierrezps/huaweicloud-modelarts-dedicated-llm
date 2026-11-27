@@ -16,3 +16,18 @@ resource "huaweicloud_obs_bucket" "main" {
   acl        = "private"
   encryption = true
 }
+
+resource "huaweicloud_modelarts_network" "main" {
+  name = "network-modelarts"
+  cidr = "172.18.0.0/16"
+}
+
+resource "huaweicloud_lts_group" "main" {
+  group_name  = "lts-group-modelarts"
+  ttl_in_days = 30
+}
+
+resource "huaweicloud_lts_stream" "main" {
+  group_id    = huaweicloud_lts_group.main.id
+  stream_name = "lts-stream-modelarts"
+}
