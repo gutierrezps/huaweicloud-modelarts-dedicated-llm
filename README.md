@@ -113,6 +113,123 @@ obsutil ls -s
 obsutil cp -r -f DeepSeek-V4-Flash-0731-w4a8 obs://OBS_BUCKET_NAME/
 ```
 
+## Register vLLM image in ModelArts
+
+In the ModelArts Console, on the left-side menu, click on **Asset Management** >
+**Image Management** > **Registered Images** and click on the **Register**
+button.
+
+![Register a new image on ModelArts](docs/modelarts-image-register.jpg)
+
+Use the following configuration, and then click on **Register** at the bottom:
+
+- **SWR Source**: tag of your vLLM image,
+  e.g. `swr.sa-brazil-1.myhuaweicloud.com/SWR_ORG_NAME/vllm-ascend:DeepSeekV4-flash-0731`
+- **Architecture**: ARM
+- **Type**: NPU
+- **Specifications**: Snt9b
+
+![Image configuration on ModelArts](docs/modelarts-image-register-config.jpg)
+
+## Create the Dedicated Resource Pool
+
+In the ModelArts Console, on the left-side menu, click on **Resource Management** >
+**Dedicated Resource Pool** and click on the **Buy Dedicated Resource Pool**
+button.
+
+![Buy dedicated resource pool on ModelArts](docs/modelarts-buy-dedicated-pool.jpg)
+
+Use the following configuration:
+
+- **Billing Mode**: Pay-per-use
+- **Resource Pool Type**: Physical Resource Pool
+- **Used By**: Model Deploy
+- **Cluster Scale**: 50 Nodes
+- **Number of cluster control plane nodes**: Single node
+- **Node Pool Name**: nodepool-vllm
+- **Flavor Type**: NPU
+- **CPU Architecture**: ARM
+- **Flavor**: modelarts.bm.npu.arm.8snt9b2.d
+- **Storage Configuration**
+  - **System Disk Size**: 1024 GiB
+  - **Data Disk Space Allocation / Pod / Disk Space:** 500 GiB
+- **Cluster Management / Name**: modelarts-dedicated-pool-01
+- Check the box **I have read and agree to ModelArts Resource Pool Monitoring Overview**
+
+Leave the other settings with their default values and click **Buy Now** at the
+bottom.
+
+![Dedicated resource pool configuration on ModelArts (1)](docs/modelarts-buy-dedicated-pool-config1.jpg)
+
+![Dedicated resource pool configuration on ModelArts (2)](docs/modelarts-buy-dedicated-pool-config2.jpg)
+
+![Dedicated resource pool configuration on ModelArts (3)](docs/modelarts-buy-dedicated-pool-config3.jpg)
+
+![Dedicated resource pool configuration on ModelArts (4)](docs/modelarts-buy-dedicated-pool-config4.jpg)
+
+![Dedicated resource pool configuration on ModelArts (5)](docs/modelarts-buy-dedicated-pool-config5.jpg)
+
+Wait until the resource pool status is **Running**, which should take around 15
+minutes. Then wait another 15 minutes for the Model Deployment to be available.
+
+![Dedicated resource pool running on ModelArts](docs/modelarts-dedicated-pool-running.jpg)
+
+Click on the resource pool name, select the **Plug-ins** tab, search for "log"
+and install the **Log Collector** plugin, configuring the log group and log
+stream created by Terraform (**lts-group-modelarts** and **lts-stream-modelarts**).
+
+![Resource pool plug-ins list on ModelArts](docs/modelarts-resource-pool-plugins.jpg)
+
+![LTS plug-in configuration on ModelArts](docs/modelarts-resource-pool-lts-plugin-config.jpg)
+
+## Create API Key
+
+In the ModelArts Console, on the left-side menu, click on **Development & Production** >
+**Model Deployment** > **Real-Time Services**, select the **API Key Authorization Management**
+tab and click on the **Create API Key** button.
+
+![Create API Key on ModelArts](docs/modelarts-create-api-key.jpg)
+
+Give it a name and click on **OK**. A CSV file should be downloaded
+automatically, with a content like the following:
+
+```plain
+id,api_key,scope,workspace_id,create_time,domain_id,project_id
+2c9***681,ouG***0zv_0r6***G3L_rN1***QBA,USER,0,2026-11-28T04:49:29.897635,28e***8d3,677***1c5
+```
+
+In the example above, the API key is `ouG***0zv_0r6***G3L_rN1***QBA`.
+
+## Deploy the LLM
+
+In the ModelArts Console, on the left-side menu, click on **Development & Production** >
+**Model Deployment** > **Real-Time Services**, select the **Real-Time Inference**
+tab and click on the **Deploy** button.
+
+![Deploy real-time inference service on ModelArts](docs/modelarts-deploy-real-time-inference.jpg)
+
+Use the following configuration:
+
+- **Service Name**: service-DeepSeek-V4-Flash-0731
+- **Service Type**: Other
+- **Service Protocol**: HTTPS
+- **Authentication Mode**: API KEY
+- **More Settings / Internet Access**: disabled
+- **High Availability Settings / Request Timeout**: 120 s
+- **Advanced / Ingest Logs to LTS**: enabled
+- **Advanced / Ingest Logs to LTS / Kubernetes events**: enabled
+
+![Service configuration on ModelArts (1)](docs/modelarts-service-config1.jpg)
+
+![Service configuration on ModelArts (2)](docs/modelarts-service-config2.jpg)
+
+Click **Next** to configure the deployment, and use the following configuration:
+
+- **Deployment Name**: deploy-DeepSeek-V4-Flash-0731
+- **Resource Settings**: select the dedicated resource pool created previously
+
+...
+
 ## References
 
 - Huawei Cloud Terraform provider documentation: <https://registry.terraform.io/providers/huaweicloud/huaweicloud/latest/docs>
